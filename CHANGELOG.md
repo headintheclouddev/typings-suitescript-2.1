@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased
+## 2026.2.11
+
+### Breaking changes (strict mode)
+
+**`SuiteScriptError.id` can be null** (#479, @simeon-unicare)
+
+An error made with `error.create` has an `id` of `null` on NetSuite 2026.2, so `SuiteScriptError.id` is now `string | null`. Code that passes it where a string is needed must allow for null, for example with `error.id ?? ''`. Errors that NetSuite's own modules throw have a string, which is often empty.
+
+### New
+
+- **Async entry points:** user event `beforeLoad`, `beforeSubmit` and `afterSubmit`, and Suitelet `onRequest`, are typed `void | Promise<void>`, as NetSuite waits for the promise each returns, verified on NetSuite 2026.2 (#478, @simeon-unicare). Client entry points keep their types, as NetSuite waits for none of them. The doc comments say how each behaves when async: client `saveRecord` and the validate entry points must stay synchronous, as NetSuite treats a returned promise as `true`.
+
+### Fixes
+
+- **N/error:** `SuiteScriptError` has the `type` property NetSuite gives it, typed as the literal `'error.SuiteScriptError'`, so that `e.type === 'error.SuiteScriptError'` narrows a caught value to one, as a SuiteScriptError is not an instance of `Error`. The doc comments on `stack` and `cause` say what they hold, read at runtime on NetSuite 2026.2 (#479, @simeon-unicare).
+- **N/cache:** a `GetOptions.loader` can return any value, not only a string, as NetSuite runs `JSON.stringify()` on a value that isn't a string (#480, @tim88435).
 
 ### Documentation
 
@@ -10,10 +25,6 @@
 
 ### Breaking changes (strict mode)
 
-**`SuiteScriptError.id` can be null** (#479, @simeon-unicare)
-
-An error made with `error.create` has an `id` of `null` on NetSuite 2026.2, so `SuiteScriptError.id` is now `string | null`. Code that passes it where a string is needed must allow for null, for example with `error.id ?? ''`. Errors that NetSuite's own modules throw have a string, which is often empty.
-
 **Four enum members that NetSuite doesn't have are removed** (#475, @simeon-unicare)
 
 `search.Type.EMPLOYEE_CHANGE_TYPE`, `search.Type.FIN_RPT_AGGREGATE_F_R`, `serverWidget.FieldType.PASSPORT` and `format.Timezone.ASIA_MAGADAN` aren't present at runtime on NetSuite 2026.2, so code that used them passed `undefined` to NetSuite. Only `EMPLOYEE_CHANGE_TYPE` is in Oracle's documentation; for employee change request types, use `search.Type.EMPLOYEE_CHANGE_REQUEST_TYPE`.
@@ -22,11 +33,8 @@ An error made with `error.create` has an `id` of `null` on NetSuite 2026.2, so `
 
 - **N/dataStore:** Typings for the new module in NetSuite 2026.2, which stores application data as JSON documents in collections, without custom records. It covers `dataStore.getDatastore()`, `dataStore.getCollection()`, the `Datastore`, `Collection` and `Cursor` objects, and the result objects. Collections are generic, so `dataStore.getCollection<Checkpoint>('checkpoints')` types the documents that `find()` and `findOne()` return, and the documents and updates you pass in. A cursor works with `for await...of`. Queries accept the field operators NetSuite supports (`$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$exists` and `$elemMatch`) and `$and` and `$or`, and updates accept `$set`, `$unset` and `$inc`, so an unsupported operator such as `$nin` doesn't compile.
 - **Enum values:** `search.Type`, `serverWidget.FieldType` and `format.Timezone` now have the string values NetSuite uses, read at runtime on NetSuite 2026.2, completing #468 (#475, @simeon-unicare). `search.Type` values are mostly lower case (`search.Type.SALES_ORDER` is `'salesorder'`, but `search.Type.SYSTEM_NOTE` is `'SystemNote'`), and `format.Timezone` values are Olson names (`format.Timezone.AUSTRALIA_PERTH` is `'Australia/Perth'`).
-- **Async entry points:** user event `beforeLoad`, `beforeSubmit` and `afterSubmit`, and Suitelet `onRequest`, are typed `void | Promise<void>`, as NetSuite waits for the promise each returns, verified on NetSuite 2026.2 (#478, @simeon-unicare). Client entry points keep their types, as NetSuite waits for none of them. The doc comments say how each behaves when async: client `saveRecord` and the validate entry points must stay synchronous, as NetSuite treats a returned promise as `true`.
 
 ### Fixes
-
-- **N/error:** `SuiteScriptError` has the `type` property NetSuite gives it, typed as the literal `'error.SuiteScriptError'`, so that `e.type === 'error.SuiteScriptError'` narrows a caught value to one, as a SuiteScriptError is not an instance of `Error`. The doc comments on `stack` and `cause` say what they hold, read at runtime on NetSuite 2026.2 (#479, @simeon-unicare).
 
 - **N/query:** `ResultSet.asMappedResults()` and `Result.asMap()` now infer their row type from the variable they're assigned to, so `const rows: { id: number }[] = resultSet.asMappedResults()` compiles without a cast. Each pair of overloads is now one generic signature that defaults to `QueryResultMap`, so `asMappedResults<{ id: number }>()`, casts and code that names no type work as before (#307).
 - **N/query:** `query.DateId` is now a plain `enum` instead of a `const enum`, so it can be used with `isolatedModules`, which per-file transpilers such as SWC, Babel and esbuild need (it gave `TS2748: Cannot access ambient const enums when 'isolatedModules' is enabled`). Its values are unchanged and were read at runtime on NetSuite 2026.2. tsc now emits `query.DateId.DAYS_AGO` instead of inlining `"dago"`, which works the same at runtime (#474).
