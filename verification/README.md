@@ -2,7 +2,7 @@
 
 Oracle's help pages, its samples and these typings sometimes disagree with each other and with NetSuite itself. This folder keeps the runtime evidence behind typing decisions, so a pull request can link to it instead of citing only the documentation.
 
-- **Probe** (`probes/<module>-<member>.js`): a small read-only script that runs in a NetSuite sandbox and returns what NetSuite actually does.
+- **Probe** (`probes/<module>-<member>.js`): a small script that runs in a NetSuite sandbox and returns what NetSuite actually does.
 - **Results page** (`results/<name>.md`): the record of one verification: the exact test, the raw output, the NetSuite version, what it means and what was decided.
 - **Runner**: the script the tooling deploys to a sandbox to run probes.
 
@@ -15,7 +15,8 @@ If you want to contribute a verification without the tooling, add a results page
 Conventions:
 
 - One question per probe, named `probes/<module>-<member>.js`. Its header names the issue or pull request it supports (for example `Supports issue #238.`).
-- Probes only read: no `@writes` tag and no `@permission` level above `VIEW`. A test that writes to the account is run by hand, and its code goes in its results page (see `results/email-send-recipients.md`).
+- A probe may write to the sandbox. It declares `@writes` or a `@permission` level above `VIEW`, and writes to the tooling's scratch area unless the question is about a standard record. A probe that writes to a standard record puts the run's prefix (`context.scratch.prefix`) in a name, memo or external id field of what it creates and deletes it in its own `try/finally`. A probe that saves a record to test a user event says which execution context it saves from, since a save skips a user event whose deployment leaves that context out.
+- A test the tooling cannot run is run by hand, and its code goes in its results page (see `results/email-send-recipients.md`).
 - No account numbers, URLs, users, tokens or real record ids in a probe or a results page. A probe that needs a real record takes its id as a parameter.
 
 ## Running probes yourself (optional)
@@ -41,8 +42,8 @@ Upgrading from suitescript-verify 2.x: follow "Upgrading from 2.x" in `npx suite
 ### Use
 
 - `npx suitescript-verify deploy --dir .` previews the deploy.
-- `npx suitescript-verify deploy --dir . --approved` deploys, which writes to the sandbox. You confirm by typing the level word the preview names: `VIEW`, since no probe here writes.
+- `npx suitescript-verify deploy --dir . --approved` deploys, which writes to the sandbox. The preview lists the writing probes and names the word you type to confirm: the highest level they declare, or `VIEW` when none writes.
 - `npx suitescript-verify run <probe> --dir .` runs a probe.
 - `npx suitescript-verify run <probe> --dir . --draft` runs a probe and writes the first version of its results page.
 
-The full guide for the installed version (permissions, probe parameters, troubleshooting) is printed by `npx suitescript-verify guide`, and one part by its name, such as `npx suitescript-verify guide probes`.
+The full guide for the installed version (permissions, probe parameters, troubleshooting) is printed by `npx suitescript-verify guide`, and one part by its name, such as `npx suitescript-verify guide probes` (writing probes and the scratch area).
