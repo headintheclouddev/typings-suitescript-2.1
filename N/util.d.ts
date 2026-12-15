@@ -38,10 +38,17 @@ export function isString(obj: any): obj is string;
  * @since 2016.1
  */
 export function isFunction(obj: any): obj is Function;
+/**
+ * @governance none
+ * @since 2020.1
+ */
+export function isAsyncFunction(obj: any): boolean;
 
 /**
  * Returns the number of nanoseconds elapsed since an arbitrary epoch.
  * Use this to calculate the time between two events.
+ * @deprecated As of 2026.2, Oracle does not document this. In a server script it returns a number under SuiteScript 2.0 but throws under SuiteScript 2.1, and it is missing in client scripts.
+ * See https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/verification/results/util-nanotime.md
  */
 export function nanoTime(): number;
 
