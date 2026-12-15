@@ -2,7 +2,7 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-11-14, rerun 2026-11-19 under suitescript-verify 2.0.0
+- **Date:** 2026-11-14, rerun 2026-11-19 under suitescript-verify 2.0.0, and on 2026-12-15 under suitescript-verify 3.0.0 with the no-options case
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Probe:** [crypto-hashalg](../probes/crypto-hashalg.js)
 
@@ -15,7 +15,8 @@
  * useful typing.
  *
  * Supports issue #389 (MD5 and SHA1 are left out of HashAlg); history in
- * issue #292.
+ * issue #292. The no-options case supports issue #486: does `createHash()`
+ * work without options, and which algorithm does it use?
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
@@ -44,6 +45,19 @@ define(["N/crypto"], (crypto) => ({
     t("createHash with the string 'MD5'", digest("MD5"));
     t("createHash with the string 'SHA1'", digest("SHA1"));
     t("createHash with the string 'SHA256'", digest("SHA256"));
+    const hex = (hash) => {
+      hash.update({ input: "probe", inputEncoding: "UTF_8" });
+      return hash.digest({ outputEncoding: "HEX" });
+    };
+    t("createHash with no options", () => {
+      const value = hex(crypto.createHash());
+      return {
+        digestLength: value.length,
+        sameDigestAs: ["SHA256", "SHA512"].filter(
+          (name) => hex(crypto.createHash({ algorithm: crypto.HashAlg[name] })) === value,
+        ),
+      };
+    });
     return result;
   },
 }));
@@ -70,7 +84,8 @@ define(["N/crypto"], (crypto) => ({
   "createHash with HashAlg.SHA512": "string",
   "createHash with the string 'MD5'": "THROWS: HASHING_ALGORITHM_IS_NO_LONGER_VALID: MD5 hashing algorithm is no longer valid",
   "createHash with the string 'SHA1'": "THROWS: HASHING_ALGORITHM_IS_NO_LONGER_VALID: SHA1 hashing algorithm is no longer valid",
-  "createHash with the string 'SHA256'": "string"
+  "createHash with the string 'SHA256'": "string",
+  "createHash with no options": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createHash: Missing a required argument: options"
 }
 ```
 
@@ -80,6 +95,10 @@ define(["N/crypto"], (crypto) => ({
 
 Oracle's `crypto.HashAlg` page lists only `SHA256` and `SHA512`. That matches what works: `MD5` and `SHA1` exist on the enum but cannot be used with `createHash`. This also confirms commit 013c165 (2024, "Confirmed that SHA1 and MD5 are actually no longer supported"), which removed them after [issue 292](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/292) asked for them back. `createHmac` was not tested.
 
+`createHash()` with no options throws `SSS_MISSING_REQD_ARGUMENT` ("Missing a required argument: options"), so it has no default algorithm. The 2026-12-15 run returned the same values as before for every other case.
+
 ## Decision
 
-No typing change. The typings already list only `SHA256` and `SHA512` in `HashAlg`, matching this result. This page backs that decision in [issue 389](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/389) ("`crypto.HashAlg` MD5/SHA1 are not included") and answers any future request to add `MD5` or `SHA1` back.
+For `HashAlg`, no typing change. The typings already list only `SHA256` and `SHA512` in `HashAlg`, matching this result. This page backs that decision in [issue 389](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/389) ("`crypto.HashAlg` MD5/SHA1 are not included") and answers any future request to add `MD5` or `SHA1` back.
+
+For [issue 486](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/486): `options` in `crypto.createHash(options)` becomes required, matching Oracle's page and the runtime, and is listed under breaking changes. `options` was made optional in 2017 (26f38b5), and at 2026.2 a call with no arguments throws, so code that compiles without options fails at runtime. Whether it worked in 2017 is not known.
