@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+**`crypto.createHash` needs its options** (#486, @nemchik)
+
+`crypto.createHash()` with no options throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so `options` is now required, as Oracle documents. Pass the algorithm, for example `crypto.createHash({ algorithm: crypto.HashAlg.SHA256 })`.
+
+### Documentation
+
+- **N/crypto:** the doc comment on `CreateHashOptions.algorithm` no longer says "Default value is HEX", which describes an encoding, not an algorithm (#486).
+
 ## 2026.2.11
 
 ### Breaking changes (strict mode)
