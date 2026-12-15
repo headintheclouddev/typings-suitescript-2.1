@@ -4,7 +4,7 @@
 - **Account type:** production, and repeated in a sandbox (every write was to a custom record type made for this test)
 - **Date:** 2026-11-24, and 2026-11-25 in the sandbox
 - **Method:** deployed user event, Suitelet and client scripts on a custom record type, driven by a scheduled script and by hand in the browser
-- **Probe:** none in `probes/`: it writes, and it needs user event and client deployments the suitescript-verify runner cannot host. The relevant code is below
+- **Probe:** none in `probes/`: it needs user event and client deployments the suitescript-verify runner cannot host (and it writes, which the runner could not do before 3.0). The relevant code is below
 
 The typings declare the user event, Suitelet and client entry points as returning `void` (or `boolean`), while scheduled, Map/Reduce and RESTlet entry points may return a promise. Does NetSuite wait for an async user event, Suitelet or client entry point to finish?
 
