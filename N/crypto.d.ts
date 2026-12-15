@@ -136,7 +136,7 @@ interface CreateDecipherOptions {
 }
 
 interface CreateHashOptions {
-  /** The hash algorithm. Set by the crypto.Hash enum. */
+  /** The hash algorithm. Set by the crypto.HashAlg enum. */
   algorithm: HashAlg;
 }
 

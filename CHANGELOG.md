@@ -10,7 +10,7 @@
 
 ### Documentation
 
-- **N/crypto:** the doc comment on `CreateHashOptions.algorithm` no longer says "Default value is HEX", which describes an encoding, not an algorithm (#486).
+- **N/crypto:** the doc comment on `CreateHashOptions.algorithm` names the `crypto.HashAlg` enum and no longer says "Default value is HEX", which describes an encoding, not an algorithm (#486).
 
 ## 2026.2.11
 
