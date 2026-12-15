@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+**`certificate.signXml` takes a `certificate.HashAlg`** (#492, @nemchik)
+
+`options.algorithm` in `certificate.signXml()` is now `certificate.HashAlg` instead of `string`, as Oracle documents and as `createSigner` and `createVerifier` already have it. Code that passes a plain string such as `'SHA256'` stops compiling; pass `certificate.HashAlg.SHA256` instead.
+
 ## 2026.2.11
 
 ### Breaking changes (strict mode)

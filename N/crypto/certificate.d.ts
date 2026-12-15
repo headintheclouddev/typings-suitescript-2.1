@@ -75,7 +75,7 @@ export function verifyXmlSignature(options: { signedXml: string; rootTag: string
  * @governance 10 units
  * @since 2019.1
  */
-export function signXml(options: { xmlString: string; certId: string; algorithm: string; rootTag: string; insertionTag?: string; }): SignedXml;
+export function signXml(options: { xmlString: string; certId: string; algorithm: HashAlg; rootTag: string; insertionTag?: string; }): SignedXml;
 
 interface CreateSignerOptions {
   /** The script ID of the digital certificate. */
