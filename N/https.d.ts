@@ -61,8 +61,8 @@ interface HashOptions {
 interface HmacOptions {
     /** The hash algorithm. Set by the crypto.Hash enum. */
     algorithm: HashAlg;
-    /** A key returned from https.createSecureKey(options). */
-    key: SecretKey;
+    /** A key returned from https.createSecureKey(options), or an https.SecureString. */
+    key: SecretKey | SecureString;
     /** Encoding used to convert/decode the current string content into binary data for hmac processing. */
     contentEncoding?: Encoding;
     /** Encoding used encode the binary result as a string. Use values from the https.Encoding enum. */
