@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **N/util:** `util.isAsyncFunction(obj)`, which Oracle documents since 2020.1 (#490, @nemchik).
+
+### Deprecations
+
+- **N/util:** `util.nanoTime()` is marked `@deprecated`. Oracle doesn't document it, and on NetSuite 2026.2 it throws under SuiteScript 2.1 and is undefined in the browser console. It returned a number under SuiteScript 2.0 in the script debugger, so it stays (#490, @nemchik).
+
 ## 2026.2.11
 
 ### Breaking changes (strict mode)
