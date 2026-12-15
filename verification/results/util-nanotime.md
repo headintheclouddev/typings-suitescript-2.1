@@ -81,10 +81,10 @@ An earlier sandbox run on 2026.2 ([biome-plugin-suitescript, util-nanotime](http
 | Server, SuiteScript 2.0 (script debugger) | `function` | returns a number |
 | Client (browser console, earlier run) | `undefined` | not a function |
 
-Under SuiteScript 2.1 the function exists but cannot be called: it reads an internal `nsNanoTime` object that the 2.1 server runtime does not provide. Under SuiteScript 2.0 it returns a number. On the client it does not exist.
+Under SuiteScript 2.1 the function exists but cannot be called. The error suggests it reads an internal `nsNanoTime` object that the 2.1 server runtime does not provide (an inference from the message only). Under SuiteScript 2.0, in the script debugger, it returns a number. In the browser console it does not exist; a client script that loads `N/util` was not tested.
 
 Not tested: a deployed SuiteScript 2.0 script (only the debugger), and whether the 2.0 value counts nanoseconds or only increases.
 
 ## Decision
 
-For [issue 483](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/483): keep `nanoTime` in the typings, marked `@deprecated`, since it works under SuiteScript 2.0. The note says it is undocumented, works in a 2.0 server script, throws in a 2.1 server script and is missing on the client.
+For [issue 483](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/483): keep `nanoTime` in the typings, marked `@deprecated`, since it works under SuiteScript 2.0. The note says it is undocumented, throws under SuiteScript 2.1, returned a number under 2.0 in the script debugger, and is undefined in the browser console.
