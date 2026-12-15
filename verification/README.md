@@ -15,7 +15,7 @@ If you want to contribute a verification without the tooling, add a results page
 Conventions:
 
 - One question per probe, named `probes/<module>-<member>.js`. Its header names the issue or pull request it supports (for example `Supports issue #238.`).
-- Probes only read. A test that writes to the account is run by hand, and its code goes in its results page (see `results/email-send-recipients.md`).
+- Probes only read: no `@writes` tag and no `@permission` level above `VIEW`. A test that writes to the account is run by hand, and its code goes in its results page (see `results/email-send-recipients.md`).
 - No account numbers, URLs, users, tokens or real record ids in a probe or a results page. A probe that needs a real record takes its id as a parameter.
 
 ## Running probes yourself (optional)
@@ -29,17 +29,20 @@ You need a NetSuite sandbox you can administer, Node.js 24 or later, and Java 17
 From this folder (`verification/`):
 
 1. `npm init -y`
-2. `npm install --save-dev suitescript-verify@2 @oracle/suitecloud-cli` (the SuiteCloud CLI asks you to accept Oracle's license)
-3. `npx suitescript-verify setup --dir .` walks you through the sandbox credentials and saves them in `.env.local`
-4. `npx suitescript-verify doctor --dir .` checks the setup
+2. `npm install --save-dev suitescript-verify@3 @oracle/suitecloud-cli`
+3. `npm install-scripts approve @oracle/suitecloud-cli`, then `npm rebuild @oracle/suitecloud-cli`. The SuiteCloud CLI's install script asks you to accept Oracle's license and downloads its SDK, and npm 12 skips it until you approve it. On an npm without the `install-scripts` command, skip this step.
+4. `npx suitescript-verify setup --dir .` walks you through the sandbox credentials, saves them in `.env.local` and offers the first deploy
+5. `npx suitescript-verify doctor --dir .` checks the setup and the deployed runner
 
 If your sandbox already has another project's suitescript-verify runner, give this one its own id in `.env.local` first (see `.env`).
+
+Upgrading from suitescript-verify 2.x: follow "Upgrading from 2.x" in `npx suitescript-verify guide setup`.
 
 ### Use
 
 - `npx suitescript-verify deploy --dir .` previews the deploy.
-- `npx suitescript-verify deploy --dir . --approved` deploys, which writes to the sandbox.
+- `npx suitescript-verify deploy --dir . --approved` deploys, which writes to the sandbox. You confirm by typing the level word the preview names: `VIEW`, since no probe here writes.
 - `npx suitescript-verify run <probe> --dir .` runs a probe.
 - `npx suitescript-verify run <probe> --dir . --draft` runs a probe and writes the first version of its results page.
 
-The full guide (permissions, probe parameters, troubleshooting) is installed with the tool: `node_modules/suitescript-verify/README.md`.
+The full guide for the installed version (permissions, probe parameters, troubleshooting) is printed by `npx suitescript-verify guide`, and one part by its name, such as `npx suitescript-verify guide probes`.
