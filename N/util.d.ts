@@ -39,6 +39,8 @@ export function isString(obj: any): obj is string;
  */
 export function isFunction(obj: any): obj is Function;
 /**
+ * Returns true if obj is an async function.
+ * See https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159485198809.html
  * @governance none
  * @since 2020.1
  */
@@ -47,7 +49,7 @@ export function isAsyncFunction(obj: any): boolean;
 /**
  * Returns the number of nanoseconds elapsed since an arbitrary epoch.
  * Use this to calculate the time between two events.
- * @deprecated As of 2026.2, Oracle does not document this. In a server script it returns a number under SuiteScript 2.0 but throws under SuiteScript 2.1, and it is missing in client scripts.
+ * @deprecated Not documented by Oracle. On NetSuite 2026.2 it throws under SuiteScript 2.1 (in a deployed RESTlet and the script debugger), returns a number under SuiteScript 2.0 (in the script debugger), and is undefined in the browser console.
  * See https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/verification/results/util-nanotime.md
  */
 export function nanoTime(): number;
