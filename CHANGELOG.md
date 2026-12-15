@@ -4,7 +4,7 @@
 
 ### Fixes
 
-- **N/https:** the `key` option of `SecureString.hmac()` also accepts an `https.SecureString`, as Oracle documents (#485, @nemchik).
+- **N/https:** the `key` option of `SecureString.hmac()` also accepts an `https.SecureString`, as Oracle documents (#491, @nemchik).
 
 ## 2026.2.11
 
