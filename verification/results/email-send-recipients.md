@@ -3,8 +3,8 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-11-10
-- **Method:** deployed RESTlet (this repository's earlier hand-rolled runner, before the move to suitescript-verify). To run it again, use the script debugger: the suitescript-verify runner only runs probes that do not write
-- **Probe:** none. It was `probes/email-send-recipients.js`; the probe was removed because the runner only runs probes that do not write
+- **Method:** deployed RESTlet (this repository's earlier hand-rolled runner, before the move to suitescript-verify). To run it again, use the script debugger, or a probe that declares `@writes` under suitescript-verify 3.0 (2.x only ran probes that do not write)
+- **Probe:** none. It was `probes/email-send-recipients.js`; the probe was removed because the suitescript-verify 2.x runner only ran probes that do not write
 
 Does `email.send` accept a mixed array of internal ids and email addresses for `recipients`, `cc` and `bcc`, and a single value (id or address) for `cc` and `bcc`? Oracle's text says mixed arrays are valid; the typings only allow `number[]` or `string[]`.
 

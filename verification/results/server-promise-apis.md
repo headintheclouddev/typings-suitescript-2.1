@@ -4,7 +4,7 @@
 - **Account type:** production (three runs, and a read-only fourth for `ResultSet.each.promise`; every write was to a throwaway folder the script created and deleted)
 - **Date:** 2026-11-23 to 2026-11-25
 - **Method:** deployed scheduled script (SuiteScript 2.1), with an `async` `execute` entry point that awaits the checks
-- **Probe:** none in `probes/`: it writes, so the suitescript-verify runner cannot run it. Its checks are below
+- **Probe:** none in `probes/`: it writes, which the suitescript-verify runner could not do before 3.0. Its checks are below
 
 Oracle's [Promise Object](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4387812940.html) page marks the promise forms of `record.create`, `load`, `copy`, `delete`, `submitFields`, `transform`, `Record.save`, `email.send`, `PagedData.fetch`, `ResultSet.each`, `ResultSet.getRange` and `Page.next` as client-only, and [Promises in SuiteScript 2.1 Server Scripts](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_24165317531.html) says that "Using Promises with unsupported module APIs results in an error". Do they work in a server script, and do they run asynchronously there?
 
