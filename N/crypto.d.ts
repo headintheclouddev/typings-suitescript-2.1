@@ -136,7 +136,7 @@ interface CreateDecipherOptions {
 }
 
 interface CreateHashOptions {
-  /** The hash algorithm. Set by the crypto.Hash enum. Default value is HEX. */
+  /** The hash algorithm. Set by the crypto.HashAlg enum. */
   algorithm: HashAlg;
 }
 
@@ -226,7 +226,7 @@ export declare function createDecipher(options: CreateDecipherOptions): Decipher
  * @governance none
  * @since 2015.2
  */
-export declare function createHash(options?: CreateHashOptions): Hash;
+export declare function createHash(options: CreateHashOptions): Hash;
 /**
  * Method used to create a new crypto.Hmac object.
  * @governance none

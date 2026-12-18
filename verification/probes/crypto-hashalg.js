@@ -4,7 +4,8 @@
  * useful typing.
  *
  * Supports issue #389 (MD5 and SHA1 are left out of HashAlg); history in
- * issue #292.
+ * issue #292. The no-options case supports issue #486: does `createHash()`
+ * work without options, and which algorithm does it use?
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
@@ -33,6 +34,19 @@ define(["N/crypto"], (crypto) => ({
     t("createHash with the string 'MD5'", digest("MD5"));
     t("createHash with the string 'SHA1'", digest("SHA1"));
     t("createHash with the string 'SHA256'", digest("SHA256"));
+    const hex = (hash) => {
+      hash.update({ input: "probe", inputEncoding: "UTF_8" });
+      return hash.digest({ outputEncoding: "HEX" });
+    };
+    t("createHash with no options", () => {
+      const value = hex(crypto.createHash());
+      return {
+        digestLength: value.length,
+        sameDigestAs: ["SHA256", "SHA512"].filter(
+          (name) => hex(crypto.createHash({ algorithm: crypto.HashAlg[name] })) === value,
+        ),
+      };
+    });
     return result;
   },
 }));
