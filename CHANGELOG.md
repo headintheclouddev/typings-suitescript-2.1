@@ -11,6 +11,7 @@
 ### Documentation
 
 - **N/crypto:** the doc comment on `CreateHashOptions.algorithm` names the `crypto.HashAlg` enum and no longer says "Default value is HEX", which describes an encoding, not an algorithm (#489).
+- **N/dataStore:** the doc comments cover the length limit on property names and `DATA_STORE_TOO_MANY_PARAMETERS` on `insertOne()` and `insertMany()`, as Oracle documents. They also say that `updateOne()` with `$inc` on a property that holds a string rejects with `UNEXPECTED_ERROR` on NetSuite 2026.2, where Oracle documents `DATA_STORE_INVALID_UPDATE` (@nemchik).
 
 ## 2026.2.11
 
