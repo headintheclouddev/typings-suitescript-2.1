@@ -12,6 +12,10 @@
 
 - **N/crypto:** the doc comment on `CreateHashOptions.algorithm` names the `crypto.HashAlg` enum and no longer says "Default value is HEX", which describes an encoding, not an algorithm (#489).
 
+### Fixes
+
+- **N/https:** the `key` option of `SecureString.hmac()` also accepts an `https.SecureString`, as Oracle documents. A `SecureString` key needs `keyEncoding`, which Oracle doesn't document: without it the call throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so the typings require it (#491, @nemchik).
+
 ## 2026.2.11
 
 ### Breaking changes (strict mode)

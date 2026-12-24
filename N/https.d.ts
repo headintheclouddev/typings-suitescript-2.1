@@ -58,16 +58,24 @@ interface HashOptions {
     resultEncoding?: Encoding;
 }
 
-interface HmacOptions {
-    /** The hash algorithm. Set by the crypto.Hash enum. */
+interface HmacBaseOptions {
+    /** The hash algorithm. Use values from the https.HashAlg enum. */
     algorithm: HashAlg;
-    /** A key returned from https.createSecureKey(options). */
-    key: SecretKey;
     /** Encoding used to convert/decode the current string content into binary data for hmac processing. */
     contentEncoding?: Encoding;
     /** Encoding used encode the binary result as a string. Use values from the https.Encoding enum. */
     resultEncoding?: Encoding;
 }
+
+type HmacOptions = HmacBaseOptions & ({
+    /** A key returned from https.createSecretKey(options). */
+    key: SecretKey;
+} | {
+    /** An https.SecureString to use as the key. */
+    key: SecureString;
+    /** The encoding of the SecureString key. Required when key is a SecureString. Not in Oracle's documentation. */
+    keyEncoding: Encoding;
+});
 
 interface HttpsCreateSecretKeyFunction {
     (options: CreateSecretKeyOptions): SecretKey;
