@@ -69,16 +69,6 @@ interface HmacOptions {
     resultEncoding?: Encoding;
 }
 
-interface HttpsCreateSecretKeyFunction {
-    (options: CreateSecretKeyOptions): SecretKey;
-    promise(options: CreateSecretKeyOptions): Promise<SecretKey>;
-}
-
-interface HttpsCreateSecureStringFunction {
-    (options: CreateSecureStringOptions): SecureString;
-    promise(options: CreateSecureStringOptions): Promise<SecureString>;
-}
-
 export interface RequestRestletOptions {
     /** The body content to send in the HTTPS request. Only the PUT, POST, and PATCH https.Method values support this parameter; all other methods ignore it. */
     body?: string | Object,
@@ -217,14 +207,14 @@ export {get, delete as delete, request, post, put, CacheDuration, Method, Client
  * @governance none
  * @since 2015.2
  */
-export const createSecretKey: HttpsCreateSecretKeyFunction;
+export function createSecretKey(options: CreateSecretKeyOptions): SecretKey;
 
 /**
  * Creates an https.SecureString object.
  * @governance none
  * @since 2015.2
  */
-export const createSecureString: HttpsCreateSecureStringFunction;
+export function createSecureString(options: CreateSecureStringOptions): SecureString;
 
 /**
  * Sends an HTTPS request to a RESTlet and returns the response. Authentication headers are automatically added.
