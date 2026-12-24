@@ -10,7 +10,7 @@
 
 **`serverWidget` buttons need an `id`** (#497, @nemchik)
 
-`addButton()` on a `Form` without `id` throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so `id` is now required in `AddButtonOptions`, as Oracle documents for `Form`, `List` and `Sublist`. Add one, for example `form.addButton({ id: 'custpage_update', label: 'Update' })`.
+`addButton()` on a `Form`, `List` or `Sublist` without `id` throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so `id` is now required in `AddButtonOptions`, as Oracle documents. Add one, for example `form.addButton({ id: 'custpage_update', label: 'Update' })`.
 
 **`Form.addSecretKeyField` needs `restrictToScriptIds`** (#497, @nemchik)
 

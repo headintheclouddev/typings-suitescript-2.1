@@ -2,13 +2,13 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-12-16
+- **Date:** 2026-12-24 (probes), 2026-12-16 (user event script)
 - **Method:** deployed Suitelet (the suitescript-verify runner's Suitelet host), and a user event script by hand
-- **Probe:** [serverwidget-options](../probes/serverwidget-options.js)
+- **Probes:** [serverwidget-options](../probes/serverwidget-options.js) and [serverwidget-addbutton-id](../probes/serverwidget-addbutton-id.js)
 
 Oracle documents `id` as required for `addButton` ([Form](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4337761696.html), [List](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4340555101.html), [Sublist](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_453578124999.html)) and `restrictToScriptIds` as required for [Form.addSecretKeyField](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4550325064.html). The typings had both as optional. Does NetSuite need them? And does `FieldType.DATETIME`, which the typings leave out, exist and work?
 
-The probe ran in the [biome-plugin-suitescript](https://github.com/nemchik/biome-plugin-suitescript/blob/423a68b0e0ce8761f6c91af9a9d7a5512a22c385/docs/verification/results/serverwidget-options.md) repository. It was copied here with only its comments changed, and was not rerun.
+The first probe also ran on 2026-12-16 in the [biome-plugin-suitescript](https://github.com/nemchik/biome-plugin-suitescript/blob/423a68b0e0ce8761f6c91af9a9d7a5512a22c385/docs/verification/results/serverwidget-options.md) repository. It was copied here with only its comments changed, and the rerun gave the same output. The user event script was not rerun.
 
 ## Test
 
@@ -195,6 +195,8 @@ define(["N/ui/serverWidget"], (ui) => ({
 }));
 ```
 
+The second probe, [serverwidget-addbutton-id](../probes/serverwidget-addbutton-id.js), calls `addButton` with and without `id` on a `Form`, a `List` and two types of `Sublist`.
+
 The `addButton` check on a user event form, run by hand in create, view and edit on a disposable custom record type:
 
 ```js
@@ -323,6 +325,21 @@ Probe:
 }
 ```
 
+The second probe:
+
+```json
+{
+  "Form.addButton with id": "object",
+  "Form.addButton without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: Form.addButton: Missing a required argument: id",
+  "List.addButton with id": "object",
+  "List.addButton without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: List.addButton: Missing a required argument: options.id",
+  "Sublist INLINEEDITOR.addButton with id": "object",
+  "Sublist INLINEEDITOR.addButton without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: Sublist.addButton: Missing a required argument: id",
+  "Sublist LIST.addButton with id": "object",
+  "Sublist LIST.addButton without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: Sublist.addButton: Missing a required argument: id"
+}
+```
+
 User event form in create. View and edit gave the same result:
 
 ```json
@@ -346,13 +363,13 @@ User event form in create. View and edit gave the same result:
 | Call | Result |
 | --- | --- |
 | `Form.addButton` without `id`, on a `createForm` form or a user event form | throws `SSS_MISSING_REQD_ARGUMENT` for `id` |
+| `List.addButton` without `id` | throws `SSS_MISSING_REQD_ARGUMENT` for `options.id` |
+| `Sublist.addButton` without `id`, on a `LIST` or `INLINEEDITOR` sublist | throws `SSS_MISSING_REQD_ARGUMENT` for `id` |
 | `Form.addSecretKeyField` without `restrictToScriptIds` | throws `SSS_MISSING_REQD_ARGUMENT` for `options.restrictToScriptIds` |
 | `Form.addField` or `List.addColumn` with `FieldType.DATETIME` | throws `SSS_INVALID_TYPE_ARG` |
 | `Form.addField` with `FieldType.DATETIMETZ` | works |
 
-With `id` and `restrictToScriptIds`, both calls work. `FieldType.DATETIME` exists, with the value `"DATETIME"`, but both methods tried with it reject it.
-
-Not tested: `List.addButton` and `Sublist.addButton` without `id`. They share `AddButtonOptions` with `Form.addButton`, and Oracle documents `id` as required for both.
+With `id` and `restrictToScriptIds`, these calls work. `FieldType.DATETIME` exists, with the value `"DATETIME"`, but both methods tried with it reject it.
 
 ## Decision
 
