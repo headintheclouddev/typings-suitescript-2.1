@@ -5,9 +5,8 @@ import type {Message, MessageCreateOptions} from './message';
 export interface AddButtonOptions {
     /**
      * The internal ID of the button. If you are adding the button to an existing page, the internal ID must be in lowercase, contain no spaces, and include the prefix custpage.
-     * Oracle documents this parameter as required; the typings keep it optional.
      */
-    id?: string;
+    id: string;
     /** The label for this button. */
     label: string;
     /** The function name to be triggered on a click event. */
@@ -99,11 +98,8 @@ interface AddSecretKeyFieldOptions {
     label: string;
     /** Controls whether use of this secret key is restricted to the same user that originally entered the key. By default, the value is false – multiple users can use the key. */
     restrictToCurrentUser?: boolean;
-    /**
-     * The script ID of the script that is allowed to use this field.
-     * Oracle documents this parameter as required; the typings keep it optional.
-     */
-    restrictToScriptIds?: string|string[];
+    /** The script ID of the script that is allowed to use this field. */
+    restrictToScriptIds: string|string[];
     /** The internal ID of the tab or field group to add the field to. By default, the field is added to the main section of the form. */
     container?: string;
 }
@@ -1041,7 +1037,10 @@ export enum FieldLayoutType {
     STARTROW = "STARTROW",
 }
 
-/** @since 2015.2 */
+/**
+ * `FieldType.DATETIME` also exists at runtime, but it is left out here because `Form.addField` and `List.addColumn` reject it. Use `DATETIMETZ` for a date and time field.
+ * @since 2015.2
+ */
 export enum FieldType {
     CHECKBOX = "CHECKBOX",
     CURRENCY = "CURRENCY",
