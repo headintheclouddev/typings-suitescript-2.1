@@ -8,6 +8,14 @@
 
 `crypto.createHash()` with no options throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so `options` is now required, as Oracle documents. Pass the algorithm, for example `crypto.createHash({ algorithm: crypto.HashAlg.SHA256 })`.
 
+**`serverWidget` buttons need an `id`** (#497, @nemchik)
+
+`addButton()` on a `Form`, `List` or `Sublist` without `id` throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so `id` is now required in `AddButtonOptions`, as Oracle documents. Add one, for example `form.addButton({ id: 'custpage_update', label: 'Update' })`.
+
+**`Form.addSecretKeyField` needs `restrictToScriptIds`** (#497, @nemchik)
+
+`addSecretKeyField()` without `restrictToScriptIds` throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so it is now required, as Oracle documents. Pass the script ID, or a list of script IDs, that may use the key, for example `restrictToScriptIds: 'customscript_my_script'`.
+
 ### Documentation
 
 - **N/crypto:** the doc comment on `CreateHashOptions.algorithm` names the `crypto.HashAlg` enum and no longer says "Default value is HEX", which describes an encoding, not an algorithm (#489).
