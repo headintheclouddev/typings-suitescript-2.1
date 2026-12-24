@@ -8,6 +8,10 @@
 
 `crypto.createHash()` with no options throws `SSS_MISSING_REQD_ARGUMENT` on NetSuite 2026.2, so `options` is now required, as Oracle documents. Pass the algorithm, for example `crypto.createHash({ algorithm: crypto.HashAlg.SHA256 })`.
 
+**`https.createSecretKey.promise` and `https.createSecureString.promise` are removed** (#PR, @nemchik)
+
+Neither exists in a server script on NetSuite 2026.2, so a call to either already threw a `TypeError`. Oracle documents both functions for server scripts only, with no promise form. Call `https.createSecretKey()` or `https.createSecureString()` instead; both return their result directly.
+
 ### Documentation
 
 - **N/crypto:** the doc comment on `CreateHashOptions.algorithm` names the `crypto.HashAlg` enum and no longer says "Default value is HEX", which describes an encoding, not an algorithm (#489).
