@@ -5,7 +5,7 @@
  * returned document and its metadata can be changed.
  *
  * Supports the `N/dataStore` typings (new in 2026.2); invalid input is in
- * datastore-errors. `@writes`: it inserts documents in two new collections named
+ * datastore-errors. `@writes`: it inserts documents in three new collections named
  * with the run's prefix, and deletes them in its own `finally`. NetSuite has no
  * call to delete a collection or a data store, so empty ones may remain.
  *
@@ -66,6 +66,7 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
     const id = `${context.scratch.prefix}docs`;
     const collection = dataStore.getCollection(id);
     const other = dataStore.getDatastore(id).getCollection(id);
+    const many = dataStore.getCollection(`${id}-many`);
     try {
       // An empty collection.
       await t("findOne, no documents", () => collection.findOne({}));
@@ -115,6 +116,35 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
       const closed = await collection.find({});
       await t("return", () => closed.return());
       await t("next after return", () => closed.next());
+
+      // What find() and each next() cost, when documents match and when none do.
+      const costs = async (key, from, query) => {
+        try {
+          let before = units();
+          const measured = await from.find(query);
+          const cost = { "find()": before - units() };
+          let count = 0;
+          for (let done = false; !done; ) {
+            before = units();
+            ({ done } = await measured.next());
+            if (!done) count++;
+            const used = before - units();
+            // Only the calls that cost something, by position.
+            if (used) cost[`next() number ${count + (done ? 1 : 0)}`] = used;
+            // A cursor that never ends must not use up the script.
+            if (count > 300) break;
+          }
+          result[`units, ${key}`] = { ...cost, documents: count };
+        } catch (e) {
+          result[`units, ${key}`] = `REJECTS: ${failure(e)}`;
+        }
+      };
+      await costs("two matches", collection, { number: { $gte: 0 } });
+      await costs("no matches", collection, { number: 99 });
+      // Oracle: results are retrieved in groups of up to 100 documents.
+      await many.insertMany(Array.from({ length: 101 }, (_, n) => ({ n })));
+      await costs("100 matches", many, { n: { $lt: 100 } });
+      await costs("101 matches", many, {});
 
       // Query operators: how many of the three documents each one matches.
       const matches = async (key, query) => {
@@ -202,6 +232,7 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
       // Also the cleanup.
       await t("deleteMany, all", () => collection.deleteMany({}));
       await t("another data store, deleteMany", () => other.deleteMany({}));
+      await t("101 documents, deleteMany", () => many.deleteMany({}));
       await t("findOne after cleanup", () => collection.findOne({}));
     }
     return result;

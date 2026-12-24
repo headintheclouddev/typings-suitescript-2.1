@@ -17,9 +17,9 @@ Which error does each kind of invalid input give, and is it thrown or does the P
  * query left out.
  *
  * Supports the `N/dataStore` typings (new in 2026.2); valid input is in
- * datastore-documents. `@writes`: it inserts one document in a new collection
- * named with the run's prefix, plus any an invalid insert turns out to accept, and
- * deletes them all in its own `finally`. NetSuite has no call to delete a
+ * datastore-documents. `@writes`: it inserts a few documents in a new
+ * collection named with the run's prefix, plus any an invalid insert turns out to
+ * accept, and deletes them all in its own `finally`. NetSuite has no call to delete a
  * collection, so an empty one may remain.
  *
  * @NApiVersion 2.1
@@ -95,6 +95,17 @@ define(["N/dataStore"], (dataStore) => ({
       await insert("3,900-byte name", { ["a".repeat(3900)]: 1 });
       await insert("4,001-byte name", { ["a".repeat(4001)]: 1 });
       await insert("2,001 two-byte characters", { ["\u00e9".repeat(2001)]: 1 });
+      // The longest name accepted, from the limit down.
+      result["longest name accepted, in bytes"] = "under 3,980";
+      for (let length = 4000; length >= 3980; length--) {
+        try {
+          await collection.insertOne({ ["b".repeat(length)]: 1 });
+          result["longest name accepted, in bytes"] = length;
+          break;
+        } catch (e) {
+          if (e?.name !== "DATA_STORE_INVALID_DOCUMENT") throw e;
+        }
+      }
       await t("insertMany, one bad document", () =>
         collection.insertMany([{ good: true }, { _id: "x" }]),
       );
@@ -145,6 +156,70 @@ define(["N/dataStore"], (dataStore) => ({
       await update("$inc on a string", { $inc: { string: 1 } });
       await update("$inc, missing property", { $inc: { missing: 1 } });
       await update("$inc by a string", { $inc: { number: "1" } });
+
+      // Which documents the two accepted but undocumented query values match.
+      await collection.insertMany([
+        { kind: "number", value: 1 },
+        { kind: "null", value: null },
+        { kind: "missing" },
+        { kind: "date", value: new Date(0) },
+      ]);
+      const kinds = async (key, value) => {
+        try {
+          const found = [];
+          const query = { kind: { $exists: true }, value };
+          for await (const item of await collection.find(query)) {
+            found.push(item.document.kind);
+          }
+          result[`find, ${key} matches`] = found.sort();
+        } catch (e) {
+          result[`find, ${key} matches`] = `REJECTS: ${failure(e)}`;
+        }
+      };
+      await kinds("null value (control)", null);
+      await kinds("undefined value", undefined);
+      await kinds("Date value", new Date(0));
+
+      // $inc on each kind of value that isn't a number.
+      const { insertedId } = await collection.insertOne({
+        array: [1],
+        boolean: true,
+        date: new Date(0),
+        empty: "",
+        nil: null,
+        numeric: "5",
+        object: { a: 1 },
+        real: 1,
+        text: "a",
+      });
+      const target = { _id: insertedId };
+      const read = async () => JSON.stringify(await collection.findOne(target));
+      const original = await read();
+      for (const name of [
+        "array",
+        "boolean",
+        "date",
+        "empty",
+        "nil",
+        "numeric",
+        "object",
+        "text",
+        "missing",
+      ]) {
+        const changes = { $inc: { [name]: 1 }, $set: { touched: true } };
+        await t(`$inc on ${name}, updateOne`, () =>
+          collection.updateOne(target, changes),
+        );
+        await t(`$inc on ${name}, updateMany`, () =>
+          collection.updateMany(target, changes),
+        );
+        // A rejected update must leave the document and its version alone.
+        result[`$inc on ${name}, document unchanged`] =
+          (await read()) === original;
+      }
+      await t("$inc on a number (control)", () =>
+        collection.updateOne(target, { $inc: { real: 1 } }),
+      );
     } catch (e) {
       result.stopped = failure(e);
     } finally {
@@ -167,10 +242,47 @@ define(["N/dataStore"], (dataStore) => ({
 
 ```json
 {
+  "$inc on a number (control)": "resolved, keys updatedCount",
+  "$inc on array, document unchanged": true,
+  "$inc on array, updateMany": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on array, updateOne": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on boolean, document unchanged": true,
+  "$inc on boolean, updateMany": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on boolean, updateOne": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on date, document unchanged": true,
+  "$inc on date, updateMany": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on date, updateOne": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on empty, document unchanged": true,
+  "$inc on empty, updateMany": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on empty, updateOne": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on missing, document unchanged": true,
+  "$inc on missing, updateMany": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on missing, updateOne": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on nil, document unchanged": true,
+  "$inc on nil, updateMany": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on nil, updateOne": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on numeric, document unchanged": true,
+  "$inc on numeric, updateMany": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on numeric, updateOne": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on object, document unchanged": true,
+  "$inc on object, updateMany": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on object, updateOne": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on text, document unchanged": true,
+  "$inc on text, updateMany": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
+  "$inc on text, updateOne": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
   "deleteMany, no query": "REJECTS: DATA_STORE_INVALID_QUERY: A query predicate must be a JSON object. (type error.SuiteScriptError, instanceof Error false)",
   "deleteMany, {}": "resolved, keys deletedCount",
   "documents left": "none",
+  "find, Date value matches": [
+    "date"
+  ],
   "find, no query": "REJECTS: DATA_STORE_INVALID_QUERY: A query predicate must be a JSON object. (type error.SuiteScriptError, instanceof Error false)",
+  "find, null value (control) matches": [
+    "null"
+  ],
+  "find, undefined value matches": [
+    "null"
+  ],
   "findOne, $and, empty array": "REJECTS: DATA_STORE_INVALID_QUERY: Logical and membership operators require nonempty arrays. (type error.SuiteScriptError, instanceof Error false)",
   "findOne, $exists 1": "REJECTS: DATA_STORE_INVALID_QUERY: $exists requires true or false. (type error.SuiteScriptError, instanceof Error false)",
   "findOne, $gt boolean": "REJECTS: DATA_STORE_INVALID_QUERY: Use a number or string with ordering comparison operators. (type error.SuiteScriptError, instanceof Error false)",
@@ -213,6 +325,7 @@ define(["N/dataStore"], (dataStore) => ({
   "insertOne, nested _id": "resolved, keys insertedId,metadata",
   "insertOne, no document": "REJECTS: DATA_STORE_INVALID_DOCUMENT: A document must be a non-null object. (type error.SuiteScriptError, instanceof Error false)",
   "insertOne, null": "REJECTS: DATA_STORE_INVALID_DOCUMENT: A document must be a non-null object. (type error.SuiteScriptError, instanceof Error false)",
+  "longest name accepted, in bytes": 3989,
   "updateOne, $inc by a string": "REJECTS: DATA_STORE_INVALID_UPDATE: Use a finite number as the $inc operand. (type error.SuiteScriptError, instanceof Error false)",
   "updateOne, $inc on a string": "REJECTS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred (type error.SuiteScriptError, instanceof Error false)",
   "updateOne, $inc, missing property": "REJECTS: DATA_STORE_INVALID_UPDATE: $inc requires an existing numeric property. (type error.SuiteScriptError, instanceof Error false)",
@@ -235,19 +348,19 @@ define(["N/dataStore"], (dataStore) => ({
 - `$in` accepts 100 values and rejects 101.
 - One bad document in `insertMany` rejects the call, and the good one is not saved.
 - The query is required: `find`, `findOne` and `deleteMany` reject without one.
-- A 3,900-byte property name is accepted. Names of 4,001 and 4,002 bytes are rejected, the second made of 2,001 two-byte characters, so the limit counts bytes. Oracle's [Document page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_2201859332.html) applies the 4,000-byte limit to the path generated from the name, so the longest name is somewhat shorter. The exact length was not measured.
+- A 3,900-byte property name is accepted. Names of 4,001 and 4,002 bytes are rejected, the second made of 2,001 two-byte characters, so the limit counts bytes. Oracle's [Document page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_2201859332.html) applies the 4,000-byte limit to the path generated from the name, so the longest name is shorter: 3,989 bytes for the plain letters tested. A name with characters that need escaping was not tested.
 
 Two results differ from Oracle's error list or are not in it:
 
 | Call | Oracle | NetSuite 2026.2 |
 | --- | --- | --- |
-| `$inc` on a property that holds a string | `DATA_STORE_INVALID_UPDATE` | `UNEXPECTED_ERROR` |
+| `$inc` on a property that holds a boolean, an array, an object or text such as `"a"` or an ISO date | `DATA_STORE_INVALID_UPDATE` | `UNEXPECTED_ERROR` |
 | `insertOne` with an array | no matching error listed | `java.lang.IllegalArgumentException` |
 
-`$inc` on a missing property does give `DATA_STORE_INVALID_UPDATE`. Only the string `"a"` was tried as the non-numeric value, not a numeric string, boolean, null, object or array.
+`$inc` does give `DATA_STORE_INVALID_UPDATE` on a missing property, null, an empty string and the numeric string `"5"`. `updateOne` and `updateMany` gave the same error in every case, and the document and its version were unchanged after each one: the valid `$set` in the same update was not applied.
 
-`findOne` accepted an `undefined` value. It also accepted a `Date`, which the typings do not allow in a query. The probe did not record whether either matched a document.
+A query field set directly to `undefined` is accepted and compared as null: it matched the document that holds null, and not the one without the property. `undefined` inside an operator was not tested. A `Date` is accepted too, although the typings do not allow it in a query, and matched the document that holds the same date.
 
 ## Decision
 
-The doc comments on `$inc`, `updateOne` and `updateMany` say what the runtime does with a string property. `updateMany` was not run with that input. The property-name limit and `DATA_STORE_TOO_MANY_PARAMETERS` on `insertOne` and `insertMany` are added from Oracle's pages; the second was not tested.
+The doc comments on `$inc`, `updateOne` and `updateMany` say what the runtime does with these values, and the one on `Query` says how `undefined` is compared. The property-name limit and `DATA_STORE_TOO_MANY_PARAMETERS` on `insertOne` and `insertMany` are added from Oracle's pages; the second was not tested.

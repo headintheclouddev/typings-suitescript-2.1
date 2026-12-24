@@ -136,6 +136,7 @@ export interface FieldCondition {
  * Field paths are limited to 32 segments and 256 bytes; array indexes and JSONPath syntax aren't supported.
  * A query can contain at most 300 operators, including implicit comparisons and logical connectors.
  * An empty query object matches all documents in the collection.
+ * On NetSuite 2026.2, a field set directly to `undefined` is compared as null, not ignored.
  * @since 2026.2
  */
 export interface Query {
@@ -174,7 +175,7 @@ export interface Update<T extends object = DocumentData> {
   $unset?: { [K in Exclude<keyof T, '_id'>]?: DocumentValue } & { _id?: never };
   /**
    * Adds the given number to each property, or subtracts it if it's negative. The property must already exist and contain a number.
-   * On NetSuite 2026.2, updateOne() on a property that holds a string rejects with UNEXPECTED_ERROR, not the documented DATA_STORE_INVALID_UPDATE.
+   * On NetSuite 2026.2, a property that holds a boolean, an array, an object or non-empty text that isn't a number rejects with UNEXPECTED_ERROR, not the documented DATA_STORE_INVALID_UPDATE.
    * Retrying an update that uses `$inc` could apply the increment twice.
    * @since 2026.2
    */
@@ -294,7 +295,7 @@ export interface DeleteResult {
 export interface Cursor<T extends object = DocumentData> extends AsyncIterable<FindResult<T>> {
   /**
    * Returns the next iterator result. When a result is available, its `value` property contains a dataStore.FindResult object.
-   * Retrieves more results as needed. Calls made before an earlier call finishes are processed in order.
+   * Retrieves more results as needed. On NetSuite 2026.2, when documents match, reaching the end takes one more retrieval request, even for a single group. Calls made before an earlier call finishes are processed in order.
    * A failure while retrieving more results closes the cursor and rejects the Promise.
    * @governance 10 units for each retrieval request, none for calls that don't need one
    * @throws {SuiteScriptError} DATA_STORE_NOT_ENABLED if the N/dataStore API isn't enabled for this account.
@@ -392,7 +393,7 @@ export interface Collection<T extends object = DocumentData> {
    * @throws {SuiteScriptError} DATA_STORE_NOT_ENABLED if the N/dataStore API isn't enabled for this account.
    * @throws {SuiteScriptError} DATA_STORE_BUNDLE_NOT_SUPPORTED if the script belongs to a bundle.
    * @throws {SuiteScriptError} DATA_STORE_INVALID_QUERY if the query is invalid.
-   * @throws {SuiteScriptError} DATA_STORE_INVALID_UPDATE if the update is invalid, such as targeting `_id`, targeting a property twice, or using `$inc` on a missing or non-numeric property (but see `$inc` for a string).
+   * @throws {SuiteScriptError} DATA_STORE_INVALID_UPDATE if the update is invalid, such as targeting `_id`, targeting a property twice, or using `$inc` on a missing or non-numeric property (but see `$inc`).
    * @throws {SuiteScriptError} DATA_STORE_INVALID_DOCUMENT if the query or update contains a function or a circular reference.
    * @throws {SuiteScriptError} DATA_STORE_NUMBER_OUT_OF_RANGE if an `$inc` result is outside the supported numeric range. The update is rolled back.
    * @throws {SuiteScriptError} DATA_STORE_DOCUMENT_TOO_LARGE if the resulting document body exceeds 10 MB.
@@ -412,7 +413,7 @@ export interface Collection<T extends object = DocumentData> {
    * @throws {SuiteScriptError} DATA_STORE_NOT_ENABLED if the N/dataStore API isn't enabled for this account.
    * @throws {SuiteScriptError} DATA_STORE_BUNDLE_NOT_SUPPORTED if the script belongs to a bundle.
    * @throws {SuiteScriptError} DATA_STORE_INVALID_QUERY if the query is invalid.
-   * @throws {SuiteScriptError} DATA_STORE_INVALID_UPDATE if the update is invalid, such as targeting `_id`, targeting a property twice, or using `$inc` on a missing or non-numeric property (but see `$inc` for a string).
+   * @throws {SuiteScriptError} DATA_STORE_INVALID_UPDATE if the update is invalid, such as targeting `_id`, targeting a property twice, or using `$inc` on a missing or non-numeric property (but see `$inc`).
    * @throws {SuiteScriptError} DATA_STORE_INVALID_DOCUMENT if the query or update contains a function or a circular reference.
    * @throws {SuiteScriptError} DATA_STORE_NUMBER_OUT_OF_RANGE if an `$inc` result is outside the supported numeric range. The update is rolled back.
    * @throws {SuiteScriptError} DATA_STORE_DOCUMENT_TOO_LARGE if a resulting document body exceeds 10 MB.

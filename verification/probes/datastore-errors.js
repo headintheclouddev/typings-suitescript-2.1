@@ -4,9 +4,9 @@
  * query left out.
  *
  * Supports the `N/dataStore` typings (new in 2026.2); valid input is in
- * datastore-documents. `@writes`: it inserts one document in a new collection
- * named with the run's prefix, plus any an invalid insert turns out to accept, and
- * deletes them all in its own `finally`. NetSuite has no call to delete a
+ * datastore-documents. `@writes`: it inserts a few documents in a new
+ * collection named with the run's prefix, plus any an invalid insert turns out to
+ * accept, and deletes them all in its own `finally`. NetSuite has no call to delete a
  * collection, so an empty one may remain.
  *
  * @NApiVersion 2.1
@@ -82,6 +82,17 @@ define(["N/dataStore"], (dataStore) => ({
       await insert("3,900-byte name", { ["a".repeat(3900)]: 1 });
       await insert("4,001-byte name", { ["a".repeat(4001)]: 1 });
       await insert("2,001 two-byte characters", { ["\u00e9".repeat(2001)]: 1 });
+      // The longest name accepted, from the limit down.
+      result["longest name accepted, in bytes"] = "under 3,980";
+      for (let length = 4000; length >= 3980; length--) {
+        try {
+          await collection.insertOne({ ["b".repeat(length)]: 1 });
+          result["longest name accepted, in bytes"] = length;
+          break;
+        } catch (e) {
+          if (e?.name !== "DATA_STORE_INVALID_DOCUMENT") throw e;
+        }
+      }
       await t("insertMany, one bad document", () =>
         collection.insertMany([{ good: true }, { _id: "x" }]),
       );
@@ -132,6 +143,70 @@ define(["N/dataStore"], (dataStore) => ({
       await update("$inc on a string", { $inc: { string: 1 } });
       await update("$inc, missing property", { $inc: { missing: 1 } });
       await update("$inc by a string", { $inc: { number: "1" } });
+
+      // Which documents the two accepted but undocumented query values match.
+      await collection.insertMany([
+        { kind: "number", value: 1 },
+        { kind: "null", value: null },
+        { kind: "missing" },
+        { kind: "date", value: new Date(0) },
+      ]);
+      const kinds = async (key, value) => {
+        try {
+          const found = [];
+          const query = { kind: { $exists: true }, value };
+          for await (const item of await collection.find(query)) {
+            found.push(item.document.kind);
+          }
+          result[`find, ${key} matches`] = found.sort();
+        } catch (e) {
+          result[`find, ${key} matches`] = `REJECTS: ${failure(e)}`;
+        }
+      };
+      await kinds("null value (control)", null);
+      await kinds("undefined value", undefined);
+      await kinds("Date value", new Date(0));
+
+      // $inc on each kind of value that isn't a number.
+      const { insertedId } = await collection.insertOne({
+        array: [1],
+        boolean: true,
+        date: new Date(0),
+        empty: "",
+        nil: null,
+        numeric: "5",
+        object: { a: 1 },
+        real: 1,
+        text: "a",
+      });
+      const target = { _id: insertedId };
+      const read = async () => JSON.stringify(await collection.findOne(target));
+      const original = await read();
+      for (const name of [
+        "array",
+        "boolean",
+        "date",
+        "empty",
+        "nil",
+        "numeric",
+        "object",
+        "text",
+        "missing",
+      ]) {
+        const changes = { $inc: { [name]: 1 }, $set: { touched: true } };
+        await t(`$inc on ${name}, updateOne`, () =>
+          collection.updateOne(target, changes),
+        );
+        await t(`$inc on ${name}, updateMany`, () =>
+          collection.updateMany(target, changes),
+        );
+        // A rejected update must leave the document and its version alone.
+        result[`$inc on ${name}, document unchanged`] =
+          (await read()) === original;
+      }
+      await t("$inc on a number (control)", () =>
+        collection.updateOne(target, { $inc: { real: 1 } }),
+      );
     } catch (e) {
       result.stopped = failure(e);
     } finally {

@@ -18,7 +18,7 @@ Do the [N/dataStore](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-he
  * returned document and its metadata can be changed.
  *
  * Supports the `N/dataStore` typings (new in 2026.2); invalid input is in
- * datastore-errors. `@writes`: it inserts documents in two new collections named
+ * datastore-errors. `@writes`: it inserts documents in three new collections named
  * with the run's prefix, and deletes them in its own `finally`. NetSuite has no
  * call to delete a collection or a data store, so empty ones may remain.
  *
@@ -79,6 +79,7 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
     const id = `${context.scratch.prefix}docs`;
     const collection = dataStore.getCollection(id);
     const other = dataStore.getDatastore(id).getCollection(id);
+    const many = dataStore.getCollection(`${id}-many`);
     try {
       // An empty collection.
       await t("findOne, no documents", () => collection.findOne({}));
@@ -128,6 +129,35 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
       const closed = await collection.find({});
       await t("return", () => closed.return());
       await t("next after return", () => closed.next());
+
+      // What find() and each next() cost, when documents match and when none do.
+      const costs = async (key, from, query) => {
+        try {
+          let before = units();
+          const measured = await from.find(query);
+          const cost = { "find()": before - units() };
+          let count = 0;
+          for (let done = false; !done; ) {
+            before = units();
+            ({ done } = await measured.next());
+            if (!done) count++;
+            const used = before - units();
+            // Only the calls that cost something, by position.
+            if (used) cost[`next() number ${count + (done ? 1 : 0)}`] = used;
+            // A cursor that never ends must not use up the script.
+            if (count > 300) break;
+          }
+          result[`units, ${key}`] = { ...cost, documents: count };
+        } catch (e) {
+          result[`units, ${key}`] = `REJECTS: ${failure(e)}`;
+        }
+      };
+      await costs("two matches", collection, { number: { $gte: 0 } });
+      await costs("no matches", collection, { number: 99 });
+      // Oracle: results are retrieved in groups of up to 100 documents.
+      await many.insertMany(Array.from({ length: 101 }, (_, n) => ({ n })));
+      await costs("100 matches", many, { n: { $lt: 100 } });
+      await costs("101 matches", many, {});
 
       // Query operators: how many of the three documents each one matches.
       const matches = async (key, query) => {
@@ -215,6 +245,7 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
       // Also the cleanup.
       await t("deleteMany, all", () => collection.deleteMany({}));
       await t("another data store, deleteMany", () => other.deleteMany({}));
+      await t("101 documents, deleteMany", () => many.deleteMany({}));
       await t("findOne after cleanup", () => collection.findOne({}));
     }
     return result;
@@ -226,6 +257,13 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
 
 ```json
 {
+  "101 documents, deleteMany": {
+    "isPromise": true,
+    "units": 10,
+    "value": {
+      "deletedCount": 101
+    }
+  },
   "another data store finds the document": {
     "isPromise": true,
     "units": 2,
@@ -502,6 +540,26 @@ define(["N/dataStore", "N/runtime"], (dataStore, runtime) => ({
     "units": 2,
     "value": true
   },
+  "units, 100 matches": {
+    "documents": 100,
+    "find()": 10,
+    "next() number 101": 10
+  },
+  "units, 101 matches": {
+    "documents": 101,
+    "find()": 10,
+    "next() number 101": 10,
+    "next() number 102": 10
+  },
+  "units, no matches": {
+    "documents": 0,
+    "find()": 10
+  },
+  "units, two matches": {
+    "documents": 2,
+    "find()": 10,
+    "next() number 3": 10
+  },
   "updateMany, all": {
     "isPromise": true,
     "units": 10,
@@ -534,7 +592,8 @@ The typings match on every point tested:
 - The result objects have the declared properties. `findOne` with no match gives `document: null` and `metadata: null`, and `version` is a string that goes from `"1"` to `"2"` on an update.
 - Each query operator matched the number of documents expected, including `$ne: null` matching none and `$exists: true` matching a null.
 - `updateOne` applied `$set`, `$unset` and `$inc` together.
-- The one-document methods used 2 units, and the many-document methods used 10. Iterating over the two documents `find` returned used 10. The call to `find` itself was not measured.
+- The one-document methods used 2 units, and the many-document methods used 10.
+- `find` used 10 units, and each later retrieval another 10. When documents match, reaching the end always took one more retrieval, even with only two documents. A full loop used 10 units for no matches, 20 for 2 or 100 matches and 30 for 101.
 - The cursor has `next` and `return` and works with `for await...of`.
 - Collection ids are not case-sensitive, and each data store keeps its own documents.
 
@@ -543,8 +602,8 @@ Two things the typings do not say:
 - A property set to `undefined` is stored as `null`, not left out. `DocumentValue` does not include `undefined`.
 - The returned objects are not frozen: assigning to `document`, `_id` or `metadata.version` changes the local copy. The typings mark them `readonly`, except for the document's own properties.
 
-Not tested: more than one retrieval group (over 100 documents), the size limits, and locking.
+Not tested: the size limits, and locking.
 
 ## Decision
 
-No change to the types.
+No change to the types. The doc comment on `Cursor.next` says that reaching the end takes one more retrieval.
